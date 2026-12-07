@@ -18,7 +18,7 @@ public class CurrencyController {
         this.currService = currService;
     }
     @GetMapping("/currency")
-    public List<CurrencyOptionResponse> getCurrencyOptionList(@RequestParam String param) {
+    public List<CurrencyOptionResponse> getCurrencyOptionList() {
         return currService.getAll() ;
     }
 
