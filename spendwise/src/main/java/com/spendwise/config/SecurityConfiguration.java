@@ -33,7 +33,7 @@ public class SecurityConfiguration {
             .csrf(csrf -> csrf.disable())
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                .requestMatchers("/auth/v1/**").permitAll()
+                .requestMatchers("/auth/v1/**","/error").permitAll()
                 .anyRequest().authenticated()
             )
             .sessionManagement(session -> session
