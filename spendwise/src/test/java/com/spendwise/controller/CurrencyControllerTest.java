@@ -49,6 +49,7 @@ class CurrencyControllerTest {
         // Arrange
         CurrencyOptionResponse inr =
                 new CurrencyOptionResponse(
+                        1L,
                         "INR",
                         '₹',
                         new BigDecimal("1.00")
@@ -56,6 +57,7 @@ class CurrencyControllerTest {
 
         CurrencyOptionResponse usd =
                 new CurrencyOptionResponse(
+                        2L,
                         "USD",
                         '$',
                         new BigDecimal("0.012")
@@ -74,6 +76,8 @@ class CurrencyControllerTest {
                 .andExpect(jsonPath("$.length()")
                         .value(2))
 
+                .andExpect(jsonPath("$[0].currencyId")
+                        .value(1))
                 .andExpect(jsonPath("$[0].currencyCode")
                         .value("INR"))
                 .andExpect(jsonPath("$[0].symbol")
@@ -81,6 +85,8 @@ class CurrencyControllerTest {
                 .andExpect(jsonPath("$[0].exchangeRate")
                         .value(1.00))
 
+                .andExpect(jsonPath("$[1].currencyId")
+                        .value(2))
                 .andExpect(jsonPath("$[1].currencyCode")
                         .value("USD"))
                 .andExpect(jsonPath("$[1].symbol")
@@ -102,12 +108,4 @@ class CurrencyControllerTest {
         // Act + Assert
         mockMvc.perform(
                         get("/currency")
-                                .param("param", "all")
-                )
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()")
-                        .value(0));
-
-        verify(currService).getAll();
-    }
-}
+                                .param("
