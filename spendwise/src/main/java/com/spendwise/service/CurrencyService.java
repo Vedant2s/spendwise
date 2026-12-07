@@ -18,6 +18,7 @@ public class CurrencyService {
         return currencyRepos.findAll()
         .stream().map(cur->
             new CurrencyOptionResponse(
+                cur.getCurrencyId(),
                 cur.getCurrencyCode(),
                 cur.getSymbol(),
                 cur.getExchangeRate()
