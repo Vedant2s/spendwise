@@ -15,6 +15,7 @@ import com.spendwise.dto.CreateAccountResponse;
 import com.spendwise.dto.ExpenseInPeriodResponse;
 import com.spendwise.dto.TransactionResponse;
 import com.spendwise.dto.Type;
+import com.spendwise.model.Currency;
 import com.spendwise.model.Account;
 import com.spendwise.model.Transaction;
 import com.spendwise.model.TransactionType;
@@ -44,12 +45,14 @@ public class AccountService {
                 String accountNumber = request.accountNumber();
                 if (accountNumber == null || accountNumber.isBlank())
                         accountNumber = null;
+                Currency currency = user.getCurrency();
                 var newAccount = Account.builder()
                                 .accountType(request.type())
                                 .name(request.name())
                                 .user(user)
                                 .currentBalance(request.initialBalance())
                                 .accountNumber(accountNumber)
+                                .currency(currency)
                                 .build();
                 accountRepo.save(newAccount);
                 return CreateAccountResponse.builder()
