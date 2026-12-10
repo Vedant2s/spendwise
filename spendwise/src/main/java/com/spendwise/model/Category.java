@@ -6,11 +6,13 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.AllArgsConstructor;
+import lombok.Setter;
 
 @Entity
 @Table(name="categories")
 @Builder 
 @Getter
+@Setter
 @NoArgsConstructor
 @AllArgsConstructor
 public class Category {

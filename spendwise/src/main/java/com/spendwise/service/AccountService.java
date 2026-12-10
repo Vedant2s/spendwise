@@ -15,11 +15,14 @@ import com.spendwise.dto.CreateAccountResponse;
 import com.spendwise.dto.ExpenseInPeriodResponse;
 import com.spendwise.dto.TransactionResponse;
 import com.spendwise.dto.Type;
+import com.spendwise.dto.UpdateAccountRequest;
+import com.spendwise.exception.customException.CurrencyNotAvailable;
 import com.spendwise.model.Currency;
 import com.spendwise.model.Account;
 import com.spendwise.model.Transaction;
 import com.spendwise.model.TransactionType;
 import com.spendwise.repository.AccountRepository;
+import com.spendwise.repository.CurrencyRepository;
 import com.spendwise.repository.TransactionRepository;
 import com.spendwise.repository.UserRepository;
 
@@ -31,6 +34,7 @@ public class AccountService {
         private final AccountRepository accountRepo;
         private final UserRepository userRepository;
         private final TransactionRepository transactionRepository;
+        private final CurrencyRepository currencyRepository;
 
         public CreateAccountResponse create(CreateAccountRequest request, String email) {
                 var user = userRepository.findByEmail(email)
@@ -45,7 +49,8 @@ public class AccountService {
                 String accountNumber = request.accountNumber();
                 if (accountNumber == null || accountNumber.isBlank())
                         accountNumber = null;
-                Currency currency = user.getCurrency();
+                Currency currency = currencyRepository.findById(request.currencyId())
+                                .orElseThrow(CurrencyNotAvailable::new);
                 var newAccount = Account.builder()
                                 .accountType(request.type())
                                 .name(request.name())
@@ -75,8 +80,71 @@ public class AccountService {
                                                 .id(account.getAccountId())
                                                 .name(account.getName())
                                                 .type(account.getAccountType())
+                                                .currencyCode(account.getCurrency().getCurrencyCode())
                                                 .build())
                                 .toList();
+        }
+
+        public AccountDetailsResponse getById(String email, Long accountId) {
+                var user = userRepository.findByEmail(email)
+                                .orElseThrow(() -> new UsernameNotFoundException("User not found"));
+                Account account = accountRepo.findByAccountIdAndUser(accountId, user)
+                                .orElseThrow(() -> new IllegalArgumentException("Account not found"));
+                return toDetailsResponse(account);
+        }
+
+        public AccountDetailsResponse update(String email, Long accountId, UpdateAccountRequest request) {
+                var user = userRepository.findByEmail(email)
+                                .orElseThrow(() -> new UsernameNotFoundException("User not found"));
+                Account account = accountRepo.findByAccountIdAndUser(accountId, user)
+                                .orElseThrow(() -> new IllegalArgumentException("Account not found"));
+
+                if (request.name() != null) {
+                        account.setName(request.name());
+                }
+                if (request.type() != null) {
+                        account.setAccountType(request.type());
+                }
+                if (request.initialBalance() != null) {
+                        account.setCurrentBalance(request.initialBalance());
+                }
+                if (request.currencyId() != null) {
+                        Currency currency = currencyRepository.findById(request.currencyId())
+                                        .orElseThrow(CurrencyNotAvailable::new);
+                        account.setCurrency(currency);
+                }
+                if (request.accountNumber() != null) {
+                        account.setAccountNumber(request.accountNumber());
+                }
+
+                if (account.getAccountType() == Type.CASH) {
+                        account.setAccountNumber(null);
+                } else if (account.getAccountNumber() == null ||
+                                account.getAccountNumber().isBlank()) {
+                        throw new IllegalArgumentException(
+                                        "Account number is required for bank accounts");
+                }
+
+                return toDetailsResponse(accountRepo.save(account));
+        }
+
+        public void delete(String email, Long accountId) {
+                var user = userRepository.findByEmail(email)
+                                .orElseThrow(() -> new UsernameNotFoundException("User not found"));
+                Account account = accountRepo.findByAccountIdAndUser(accountId, user)
+                                .orElseThrow(() -> new IllegalArgumentException("Account not found"));
+                accountRepo.delete(account);
+        }
+
+        private AccountDetailsResponse toDetailsResponse(Account account) {
+                return AccountDetailsResponse.builder()
+                                .accountNumber(account.getAccountNumber())
+                                .balance(account.getCurrentBalance())
+                                .id(account.getAccountId())
+                                .name(account.getName())
+                                .type(account.getAccountType())
+                                .currencyCode(account.getCurrency().getCurrencyCode())
+                                .build();
         }
 
         public List<TransactionResponse> getRecordsInPeriod(String email, String period) {

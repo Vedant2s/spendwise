@@ -6,6 +6,6 @@ import lombok.Builder;
 
 @Builder
 public record CreateAccountRequest(String name, Type type,
-        String accountNumber, BigDecimal initialBalance) {
+        String accountNumber, BigDecimal initialBalance, Long currencyId) {
 
 }

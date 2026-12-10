@@ -12,6 +12,10 @@ import com.spendwise.exception.customException.AccountNotFoundException;
 import com.spendwise.exception.customException.CategoryNotFoundException;
 import com.spendwise.exception.customException.CurrencyNotAvailable;
 import com.spendwise.exception.customException.InvalidPasswordException;
+import com.spendwise.exception.customException.GoalNotFoundException;
+import com.spendwise.exception.customException.CategoryBudgetNotFoundException;
+import com.spendwise.exception.customException.SubCategoryBudgetNotFoundException;
+import com.spendwise.exception.customException.SubCategoryNotFoundException;
 import com.spendwise.exception.customException.UserNotFoundException;
 import com.spendwise.exception.customException.UserWithEmailAlreadyExists;
 
@@ -35,6 +39,45 @@ public class GlobalExceptionHandler {
             exception.getMessage(),
             LocalDateTime.now()
         );
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
+    }
+    @ExceptionHandler(GoalNotFoundException.class)
+    public ResponseEntity<ApiErrorResponse> handleGoalNotFound(GoalNotFoundException exception) {
+        ApiErrorResponse response = new ApiErrorResponse(
+                HttpStatus.NOT_FOUND.value(),
+                HttpStatus.NOT_FOUND.getReasonPhrase(),
+                exception.getMessage(),
+                LocalDateTime.now());
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
+    }
+    @ExceptionHandler(CategoryBudgetNotFoundException.class)
+    public ResponseEntity<ApiErrorResponse> handleCategoryBudgetNotFound(
+            CategoryBudgetNotFoundException exception) {
+        ApiErrorResponse response = new ApiErrorResponse(
+                HttpStatus.NOT_FOUND.value(),
+                HttpStatus.NOT_FOUND.getReasonPhrase(),
+                exception.getMessage(),
+                LocalDateTime.now());
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
+    }
+    @ExceptionHandler(SubCategoryNotFoundException.class)
+    public ResponseEntity<ApiErrorResponse> handleSubCategoryNotFound(
+            SubCategoryNotFoundException exception) {
+        ApiErrorResponse response = new ApiErrorResponse(
+                HttpStatus.NOT_FOUND.value(),
+                HttpStatus.NOT_FOUND.getReasonPhrase(),
+                exception.getMessage(),
+                LocalDateTime.now());
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
+    }
+    @ExceptionHandler(SubCategoryBudgetNotFoundException.class)
+    public ResponseEntity<ApiErrorResponse> handleSubCategoryBudgetNotFound(
+            SubCategoryBudgetNotFoundException exception) {
+        ApiErrorResponse response = new ApiErrorResponse(
+                HttpStatus.NOT_FOUND.value(),
+                HttpStatus.NOT_FOUND.getReasonPhrase(),
+                exception.getMessage(),
+                LocalDateTime.now());
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
     }
     @ExceptionHandler(CurrencyNotAvailable.class)

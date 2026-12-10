@@ -7,6 +7,7 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 import com.spendwise.dto.Type;
 
@@ -14,6 +15,7 @@ import com.spendwise.dto.Type;
 @Table(name = "accounts")
 @Builder
 @Getter
+@Setter
 @NoArgsConstructor
 @AllArgsConstructor
 public class Account {

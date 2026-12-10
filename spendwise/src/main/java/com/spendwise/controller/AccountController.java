@@ -9,6 +9,7 @@ import com.spendwise.dto.CreateAccountRequest;
 import com.spendwise.dto.CreateAccountResponse;
 import com.spendwise.dto.ExpenseInPeriodResponse;
 import com.spendwise.dto.TransactionResponse;
+import com.spendwise.dto.UpdateAccountRequest;
 import com.spendwise.service.AccountService;
 
 import lombok.RequiredArgsConstructor;
@@ -19,6 +20,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -43,6 +46,31 @@ public class AccountController {
         return ResponseEntity.ok(
                 accountService.getAll(
                         authentication.getName()));
+    }
+
+    @GetMapping("/{accountId}")
+    public ResponseEntity<AccountDetailsResponse> getAccount(
+            @PathVariable Long accountId,
+            Authentication authentication) {
+        return ResponseEntity.ok(
+                accountService.getById(authentication.getName(), accountId));
+    }
+
+    @PatchMapping("/{accountId}")
+    public ResponseEntity<AccountDetailsResponse> updateAccount(
+            @PathVariable Long accountId,
+            @RequestBody UpdateAccountRequest request,
+            Authentication authentication) {
+        return ResponseEntity.ok(
+                accountService.update(authentication.getName(), accountId, request));
+    }
+
+    @DeleteMapping("/{accountId}")
+    public ResponseEntity<Void> deleteAccount(
+            @PathVariable Long accountId,
+            Authentication authentication) {
+        accountService.delete(authentication.getName(), accountId);
+        return ResponseEntity.noContent().build();
     }
     //sample
     @GetMapping("/last-records")

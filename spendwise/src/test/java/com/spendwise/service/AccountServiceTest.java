@@ -1,6 +1,7 @@
 package com.spendwise.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
@@ -15,6 +16,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -28,6 +30,7 @@ import com.spendwise.model.Account;
 import com.spendwise.model.Currency;
 import com.spendwise.model.User;
 import com.spendwise.repository.AccountRepository;
+import com.spendwise.repository.CurrencyRepository;
 import com.spendwise.repository.TransactionRepository;
 import com.spendwise.repository.UserRepository;
 
@@ -39,6 +42,8 @@ public class AccountServiceTest {
     private UserRepository userRepository;
     @Mock
     private TransactionRepository transactionRepository;
+    @Mock
+    private CurrencyRepository currencyRepository;
 
     @InjectMocks
     private AccountService accountService;
@@ -73,9 +78,12 @@ public class AccountServiceTest {
                 .type(Type.CASH)
                 .accountNumber("12345678")
                 .initialBalance(BigDecimal.valueOf(2300))
+                .currencyId(1L)
                 .build();
         when(userRepository.findByEmail(email))
                 .thenReturn(Optional.of(user));
+        when(currencyRepository.findById(1L))
+                .thenReturn(Optional.of(currency));
         when(accountRepo.save(any(Account.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
         CreateAccountResponse response = accountService.create(request, email);
@@ -85,7 +93,9 @@ public class AccountServiceTest {
         assertEquals("12345678", response.accountNumber());
 
         verify(userRepository).findByEmail(email);
-        verify(accountRepo).save(any(Account.class));
+        ArgumentCaptor<Account> accountCaptor = ArgumentCaptor.forClass(Account.class);
+        verify(accountRepo).save(accountCaptor.capture());
+        assertSame(currency, accountCaptor.getValue().getCurrency());
     }
 
     @Test
@@ -98,6 +108,7 @@ public class AccountServiceTest {
                 .type(Type.CASH)
                 .accountNumber("12345678")
                 .initialBalance(BigDecimal.valueOf(2300))
+                .currencyId(1L)
                 .build();
 
         when(userRepository.findByEmail(email))
@@ -121,6 +132,7 @@ public class AccountServiceTest {
                 .accountType(Type.CASH)
                 .currentBalance(new BigDecimal("3000.00"))
                 .user(user)
+                .currency(currency)
                 .build();
 
         Account bankAccount = Account.builder()
@@ -130,6 +142,7 @@ public class AccountServiceTest {
                 .accountNumber("123456789")
                 .currentBalance(new BigDecimal("20000.00"))
                 .user(user)
+                .currency(currency)
                 .build();
 
         when(userRepository.findByEmail(email))
@@ -143,11 +156,13 @@ public class AccountServiceTest {
         assertEquals(2, response.size());
 
         assertEquals("Wallet", response.get(0).name());
+        assertEquals("INR", response.get(0).currencyCode());
         assertEquals(Type.CASH, response.get(0).type());
         assertEquals(new BigDecimal("3000.00"),
                 response.get(0).balance());
 
         assertEquals("HDFC Savings", response.get(1).name());
+        assertEquals("INR", response.get(1).currencyCode());
         assertEquals(Type.BANK, response.get(1).type());
         assertEquals("123456789",
                 response.get(1).accountNumber());

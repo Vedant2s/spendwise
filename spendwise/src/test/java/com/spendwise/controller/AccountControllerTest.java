@@ -96,7 +96,8 @@ class AccountControllerTest {
                     "name": "Savings Account",
                     "type": "BANK",
                     "accountNumber": "ACC123",
-                    "initialBalance": 50000
+                    "initialBalance": 50000,
+                    "currencyId": 1
                 }
                 """;
 
@@ -157,6 +158,10 @@ class AccountControllerTest {
                                 capturedRequest.initialBalance()
                         )
         );
+        org.junit.jupiter.api.Assertions.assertEquals(
+                1L,
+                capturedRequest.currencyId()
+        );
     }
 
     /*
@@ -177,6 +182,7 @@ class AccountControllerTest {
                         .type(Type.BANK)
                         .accountNumber("ACC123")
                         .balance(new BigDecimal("50000"))
+                        .currencyCode("INR")
                         .build();
 
         AccountDetailsResponse cash =
@@ -186,6 +192,7 @@ class AccountControllerTest {
                         .type(Type.CASH)
                         .accountNumber(null)
                         .balance(new BigDecimal("5000"))
+                        .currencyCode("USD")
                         .build();
 
         when(accountService.getAll(email))
@@ -211,6 +218,8 @@ class AccountControllerTest {
                         .value("ACC123"))
                 .andExpect(jsonPath("$[0].balance")
                         .value(50000))
+                .andExpect(jsonPath("$[0].currencyCode")
+                        .value("INR"))
 
                 .andExpect(jsonPath("$[1].id")
                         .value(2))
@@ -219,7 +228,9 @@ class AccountControllerTest {
                 .andExpect(jsonPath("$[1].type")
                         .value("CASH"))
                 .andExpect(jsonPath("$[1].balance")
-                        .value(5000));
+                        .value(5000))
+                .andExpect(jsonPath("$[1].currencyCode")
+                        .value("USD"));
 
         verify(accountService)
                 .getAll(email);
