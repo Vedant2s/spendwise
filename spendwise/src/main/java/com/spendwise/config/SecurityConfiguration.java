@@ -33,7 +33,12 @@ public class SecurityConfiguration {
             .csrf(csrf -> csrf.disable())
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
-                .requestMatchers("/auth/v1/**","/error").permitAll()
+                .requestMatchers(
+                    "/auth/v1/**",
+                    "/error",
+                    "/swagger-ui/index.html",
+                    "/v3/api-docs"
+                ).permitAll()
                 .anyRequest().authenticated()
             )
             .sessionManagement(session -> session
