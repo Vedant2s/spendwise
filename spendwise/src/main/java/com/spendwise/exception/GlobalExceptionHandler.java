@@ -16,6 +16,7 @@ import com.spendwise.exception.customException.GoalNotFoundException;
 import com.spendwise.exception.customException.CategoryBudgetNotFoundException;
 import com.spendwise.exception.customException.SubCategoryBudgetNotFoundException;
 import com.spendwise.exception.customException.SubCategoryNotFoundException;
+import com.spendwise.exception.customException.TransactionNotFoundException;
 import com.spendwise.exception.customException.UserNotFoundException;
 import com.spendwise.exception.customException.UserWithEmailAlreadyExists;
 
@@ -63,6 +64,16 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(SubCategoryNotFoundException.class)
     public ResponseEntity<ApiErrorResponse> handleSubCategoryNotFound(
             SubCategoryNotFoundException exception) {
+        ApiErrorResponse response = new ApiErrorResponse(
+                HttpStatus.NOT_FOUND.value(),
+                HttpStatus.NOT_FOUND.getReasonPhrase(),
+                exception.getMessage(),
+                LocalDateTime.now());
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(response);
+    }
+    @ExceptionHandler(TransactionNotFoundException.class)
+    public ResponseEntity<ApiErrorResponse> handleTransactionNotFound(
+            TransactionNotFoundException exception) {
         ApiErrorResponse response = new ApiErrorResponse(
                 HttpStatus.NOT_FOUND.value(),
                 HttpStatus.NOT_FOUND.getReasonPhrase(),

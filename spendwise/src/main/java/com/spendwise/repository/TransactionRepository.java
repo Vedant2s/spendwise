@@ -2,6 +2,7 @@ package com.spendwise.repository;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -10,8 +11,13 @@ import org.springframework.data.repository.query.Param;
 import com.spendwise.model.Account;
 import com.spendwise.model.Transaction;
 import com.spendwise.model.TransactionType;
+import com.spendwise.model.User;
 
 public interface TransactionRepository extends JpaRepository<Transaction, Long> {
+    List<Transaction> findByUser(User user);
+
+    Optional<Transaction> findByTransactionIDAndUser(Long transactionId, User user);
+
     // List<Transaction> findAllByAccounts(List<Account> acc);
     List<Transaction> findAllByAccountInAndTimeStampBetween(
             List<Account> account,
