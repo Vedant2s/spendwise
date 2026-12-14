@@ -270,6 +270,43 @@ class DashboardServiceTest {
     }
 
     @Test
+    void getCashFlow_shouldTreatCreditAndDebitAsIncomeAndExpense() {
+        when(userRepository.findByEmail("test@gmail.com"))
+                .thenReturn(Optional.of(user));
+        when(accountRepository.findByUser(user))
+                .thenReturn(List.of(savings));
+
+        Transaction credit = Transaction.builder()
+                .amount(new BigDecimal("10000"))
+                .transactionType(TransactionType.CREDIT)
+                .build();
+        Transaction debit = Transaction.builder()
+                .amount(new BigDecimal("5000"))
+                .transactionType(TransactionType.DEBIT)
+                .build();
+        Transaction previousCredit = Transaction.builder()
+                .amount(new BigDecimal("5000"))
+                .transactionType(TransactionType.CREDIT)
+                .build();
+
+        when(transactionRepository.findAllByAccountInAndTimeStampBetween(
+                anyList(),
+                any(LocalDate.class),
+                any(LocalDate.class)))
+                .thenReturn(
+                        List.of(credit, debit),
+                        List.of(previousCredit));
+
+        CashFlowResponse response =
+                dashboardService.getCashFlow("test@gmail.com", 30);
+
+        assertEquals(0, new BigDecimal("10000").compareTo(response.income()));
+        assertEquals(0, new BigDecimal("5000").compareTo(response.expense()));
+        assertEquals(0, new BigDecimal("5000").compareTo(response.cashFlow()));
+        assertEquals(100.0, response.incomeChangePercentage());
+    }
+
+    @Test
     void getCashFlow_shouldReturnNullPercentages_whenPreviousPeriodIsZero() {
 
         when(userRepository.findByEmail("test@gmail.com"))

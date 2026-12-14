@@ -92,10 +92,15 @@ public class DashboardService {
         BigDecimal income = BigDecimal.ZERO;
         BigDecimal expense = BigDecimal.ZERO;
         for (Transaction transac : transactions) {
-            if (transac.getTransactionType() == TransactionType.EXPENSE)
-                expense = expense.add(transac.getAmount());
-            else if (transac.getTransactionType() == TransactionType.INCOME)
-                income = income.add(transac.getAmount());
+            BigDecimal signedAmount = getSignedAmount(transac);
+            if (signedAmount == null) {
+                continue;
+            }
+            if (signedAmount.signum() < 0) {
+                expense = expense.add(signedAmount.negate());
+            } else {
+                income = income.add(signedAmount);
+            }
         }
         BigDecimal cashFlow = income.subtract(expense);
         BigDecimal pastIncome = BigDecimal.ZERO;
@@ -103,10 +108,15 @@ public class DashboardService {
         transactions = transactionRepository
                 .findAllByAccountInAndTimeStampBetween(accounts, startDate.minusDays(days), startDate);
         for (Transaction transac : transactions) {
-            if (transac.getTransactionType() == TransactionType.EXPENSE)
-                pastExpense = pastExpense.add(transac.getAmount());
-            else if (transac.getTransactionType() == TransactionType.INCOME)
-                pastIncome = pastIncome.add(transac.getAmount());
+            BigDecimal signedAmount = getSignedAmount(transac);
+            if (signedAmount == null) {
+                continue;
+            }
+            if (signedAmount.signum() < 0) {
+                pastExpense = pastExpense.add(signedAmount.negate());
+            } else {
+                pastIncome = pastIncome.add(signedAmount);
+            }
         }
         BigDecimal pastCashFlow = pastIncome.subtract(pastExpense);
         Double cashFlowChangePercentage = null;
@@ -249,8 +259,8 @@ public class DashboardService {
         /*
          * Step 5: Calculate the net balance change for every date.
          *
-         * INCOME -> positive amount
-         * EXPENSE -> negative amount
+         * INCOME/CREDIT -> positive amount
+         * EXPENSE/DEBIT -> negative amount
          */
         Map<LocalDate, BigDecimal> dailyNetChanges = new HashMap<>();
 
@@ -265,19 +275,8 @@ public class DashboardService {
 
             BigDecimal signedAmount;
 
-            if (transaction.getTransactionType() == TransactionType.INCOME) {
-                signedAmount = transaction.getAmount();
-
-            } else if (transaction.getTransactionType() == TransactionType.EXPENSE) {
-                signedAmount = transaction
-                        .getAmount()
-                        .negate();
-
-            } else {
-                /*
-                 * Ignore transaction types that do not directly
-                 * change the user's overall balance.
-                 */
+            signedAmount = getSignedAmount(transaction);
+            if (signedAmount == null) {
                 continue;
             }
 
@@ -417,5 +416,17 @@ public class DashboardService {
                 .percentChangeInBalance(percentChangeInBalance)
                 .build();
 
+    }
+
+    private BigDecimal getSignedAmount(Transaction transaction) {
+        if (transaction.getAmount() == null ||
+                transaction.getTransactionType() == null) {
+            return null;
+        }
+
+        return switch (transaction.getTransactionType()) {
+            case INCOME, CREDIT -> transaction.getAmount();
+            case EXPENSE, DEBIT -> transaction.getAmount().negate();
+        };
     }
 }

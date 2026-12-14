@@ -1,8 +1,10 @@
 package com.spendwise.service;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.spendwise.dto.TransactionCreationRequest;
 import com.spendwise.dto.TransactionDetailsResponse;
@@ -16,6 +18,7 @@ import com.spendwise.model.Account;
 import com.spendwise.model.Category;
 import com.spendwise.model.SubCategory;
 import com.spendwise.model.Transaction;
+import com.spendwise.model.TransactionType;
 import com.spendwise.model.User;
 import com.spendwise.repository.AccountRepository;
 import com.spendwise.repository.CategoryRepository;
@@ -27,6 +30,7 @@ import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
+@Transactional
 public class TransactionService {
     private final TransactionRepository transactionRepository;
     private final UserRepository userRepository;
@@ -52,6 +56,10 @@ public class TransactionService {
                 .subCategory(subCategory)
                 .build();
 
+        applyBalanceEffect(account, request.transactionType(), request.amount(), 1);
+        if (account != null) {
+            accountRepository.save(account);
+        }
         return toResponse(transactionRepository.save(transaction));
     }
 
@@ -78,6 +86,10 @@ public class TransactionService {
         Transaction transaction = transactionRepository
                 .findByTransactionIDAndUser(transactionId, user)
                 .orElseThrow(TransactionNotFoundException::new);
+
+        TransactionType oldType = transaction.getTransactionType();
+        BigDecimal oldAmount = transaction.getAmount();
+        Account oldAccount = transaction.getAccount();
 
         if (request.transactionType() != null) {
             transaction.setTransactionType(request.transactionType());
@@ -106,6 +118,20 @@ public class TransactionService {
                     transaction.getCategory()));
         }
 
+        Account newAccount = transaction.getAccount();
+        TransactionType newType = transaction.getTransactionType();
+        BigDecimal newAmount = transaction.getAmount();
+
+        applyBalanceEffect(oldAccount, oldType, oldAmount, -1);
+        applyBalanceEffect(newAccount, newType, newAmount, 1);
+
+        if (oldAccount != null && oldAccount != newAccount) {
+            accountRepository.save(oldAccount);
+        }
+        if (newAccount != null) {
+            accountRepository.save(newAccount);
+        }
+
         return toResponse(transactionRepository.save(transaction));
     }
 
@@ -114,6 +140,14 @@ public class TransactionService {
         Transaction transaction = transactionRepository
                 .findByTransactionIDAndUser(transactionId, user)
                 .orElseThrow(TransactionNotFoundException::new);
+        applyBalanceEffect(
+                transaction.getAccount(),
+                transaction.getTransactionType(),
+                transaction.getAmount(),
+                -1);
+        if (transaction.getAccount() != null) {
+            accountRepository.save(transaction.getAccount());
+        }
         transactionRepository.delete(transaction);
     }
 
@@ -149,6 +183,26 @@ public class TransactionService {
             throw new SubCategoryNotFoundException();
         }
         return subCategory;
+    }
+
+    private void applyBalanceEffect(
+            Account account,
+            TransactionType transactionType,
+            BigDecimal amount,
+            int direction) {
+        if (account == null || transactionType == null || amount == null) {
+            return;
+        }
+
+        BigDecimal signedAmount = switch (transactionType) {
+            case INCOME, CREDIT -> amount;
+            case EXPENSE, DEBIT -> amount.negate();
+        };
+        BigDecimal currentBalance = account.getCurrentBalance() == null
+                ? BigDecimal.ZERO
+                : account.getCurrentBalance();
+        account.setCurrentBalance(
+                currentBalance.add(signedAmount.multiply(BigDecimal.valueOf(direction))));
     }
 
     private TransactionDetailsResponse toResponse(Transaction transaction) {

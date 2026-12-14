@@ -2,6 +2,7 @@ package com.spendwise.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
@@ -52,6 +53,7 @@ class TransactionServiceTest {
         Account account = Account.builder()
                 .accountId(2L)
                 .currency(currency)
+                .currentBalance(new BigDecimal("100.00"))
                 .build();
         Category category = Category.builder()
                 .categoryId(3L)
@@ -93,5 +95,9 @@ class TransactionServiceTest {
         assertEquals("USD", response.currencyCode());
         assertEquals("Food", response.category());
         assertEquals("Restaurant", response.subCategory());
+        assertEquals(
+                0,
+                new BigDecimal("57.50").compareTo(account.getCurrentBalance()));
+        verify(accountRepository).save(account);
     }
 }
