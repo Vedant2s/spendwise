@@ -80,6 +80,7 @@ public class AccountService {
                                                 .id(account.getAccountId())
                                                 .name(account.getName())
                                                 .type(account.getAccountType())
+                                                .currencyId(account.getCurrency().getCurrencyId())
                                                 .currencyCode(account.getCurrency().getCurrencyCode())
                                                 .build())
                                 .toList();
@@ -143,6 +144,7 @@ public class AccountService {
                                 .id(account.getAccountId())
                                 .name(account.getName())
                                 .type(account.getAccountType())
+                                .currencyId(account.getCurrency().getCurrencyId())
                                 .currencyCode(account.getCurrency().getCurrencyCode())
                                 .build();
         }

@@ -10,6 +10,17 @@ public record TransactionUpdateRequest(
         LocalDate timestamp,
         BigDecimal amount,
         Long accountId,
+        Long currencyId,
         Long categoryId,
         Long subCategoryId) {
+
+    public TransactionUpdateRequest(
+            TransactionType transactionType,
+            LocalDate timestamp,
+            BigDecimal amount,
+            Long accountId,
+            Long categoryId,
+            Long subCategoryId) {
+        this(transactionType, timestamp, amount, accountId, null, categoryId, subCategoryId);
+    }
 }

@@ -14,6 +14,7 @@ public record TransactionDetailsResponse(
         LocalDate timestamp,
         BigDecimal amount,
         Long accountId,
+        Long currencyId,
         String currencyCode,
         Long categoryId,
         String category,

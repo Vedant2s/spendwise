@@ -11,17 +11,20 @@ import com.spendwise.dto.TransactionDetailsResponse;
 import com.spendwise.dto.TransactionUpdateRequest;
 import com.spendwise.exception.customException.AccountNotFoundException;
 import com.spendwise.exception.customException.CategoryNotFoundException;
+import com.spendwise.exception.customException.CurrencyNotAvailable;
 import com.spendwise.exception.customException.SubCategoryNotFoundException;
 import com.spendwise.exception.customException.TransactionNotFoundException;
 import com.spendwise.exception.customException.UserNotFoundException;
 import com.spendwise.model.Account;
 import com.spendwise.model.Category;
+import com.spendwise.model.Currency;
 import com.spendwise.model.SubCategory;
 import com.spendwise.model.Transaction;
 import com.spendwise.model.TransactionType;
 import com.spendwise.model.User;
 import com.spendwise.repository.AccountRepository;
 import com.spendwise.repository.CategoryRepository;
+import com.spendwise.repository.CurrencyRepository;
 import com.spendwise.repository.SubCategoryRepository;
 import com.spendwise.repository.TransactionRepository;
 import com.spendwise.repository.UserRepository;
@@ -35,6 +38,7 @@ public class TransactionService {
     private final TransactionRepository transactionRepository;
     private final UserRepository userRepository;
     private final AccountRepository accountRepository;
+    private final CurrencyRepository currencyRepository;
     private final CategoryRepository categoryRepository;
     private final SubCategoryRepository subCategoryRepository;
 
@@ -43,6 +47,7 @@ public class TransactionService {
             String email) {
         User user = getUser(email);
         Account account = getAccount(request.accountId(), user);
+        Currency currency = getCurrency(request.currencyId(), account);
         Category category = getCategory(request.categoryId());
         SubCategory subCategory = getSubCategory(request.subCategoryId(), category);
 
@@ -52,6 +57,7 @@ public class TransactionService {
                 .amount(request.amount())
                 .user(user)
                 .account(account)
+                .currency(currency)
                 .category(category)
                 .subCategory(subCategory)
                 .build();
@@ -102,6 +108,9 @@ public class TransactionService {
         }
         if (request.accountId() != null) {
             transaction.setAccount(getAccount(request.accountId(), user));
+        }
+        if (request.currencyId() != null) {
+            transaction.setCurrency(getCurrency(request.currencyId(), null));
         }
         if (request.categoryId() != null) {
             Category category = getCategory(request.categoryId());
@@ -164,6 +173,14 @@ public class TransactionService {
                 .orElseThrow(AccountNotFoundException::new);
     }
 
+    private Currency getCurrency(Long currencyId, Account account) {
+        if (currencyId != null) {
+            return currencyRepository.findById(currencyId)
+                    .orElseThrow(CurrencyNotAvailable::new);
+        }
+        return account == null ? null : account.getCurrency();
+    }
+
     private Category getCategory(Long categoryId) {
         if (categoryId == null) {
             return null;
@@ -207,6 +224,10 @@ public class TransactionService {
 
     private TransactionDetailsResponse toResponse(Transaction transaction) {
         Account account = transaction.getAccount();
+        Currency currency = transaction.getCurrency();
+        if (currency == null && account != null) {
+            currency = account.getCurrency();
+        }
         Category category = transaction.getCategory();
         SubCategory subCategory = transaction.getSubCategory();
 
@@ -216,8 +237,8 @@ public class TransactionService {
                 .timestamp(transaction.getTimeStamp())
                 .amount(transaction.getAmount())
                 .accountId(account == null ? null : account.getAccountId())
-                .currencyCode(account == null ? null
-                        : account.getCurrency().getCurrencyCode())
+                .currencyId(currency == null ? null : currency.getCurrencyId())
+                .currencyCode(currency == null ? null : currency.getCurrencyCode())
                 .categoryId(category == null ? null : category.getCategoryId())
                 .category(category == null ? null : category.getCategoryName())
                 .subCategoryId(subCategory == null ? null

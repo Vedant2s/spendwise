@@ -25,6 +25,7 @@ import com.spendwise.model.TransactionType;
 import com.spendwise.model.User;
 import com.spendwise.repository.AccountRepository;
 import com.spendwise.repository.CategoryRepository;
+import com.spendwise.repository.CurrencyRepository;
 import com.spendwise.repository.SubCategoryRepository;
 import com.spendwise.repository.TransactionRepository;
 import com.spendwise.repository.UserRepository;
@@ -41,6 +42,8 @@ class TransactionServiceTest {
     private CategoryRepository categoryRepository;
     @Mock
     private SubCategoryRepository subCategoryRepository;
+    @Mock
+    private CurrencyRepository currencyRepository;
 
     @InjectMocks
     private TransactionService transactionService;
@@ -49,7 +52,10 @@ class TransactionServiceTest {
     void create_shouldCreateTransactionForAuthenticatedUser() {
         String email = "vedant@gmail.com";
         User user = User.builder().userID(1L).email(email).build();
-        Currency currency = Currency.builder().currencyCode("USD").build();
+        Currency currency = Currency.builder()
+                .currencyId(1L)
+                .currencyCode("USD")
+                .build();
         Account account = Account.builder()
                 .accountId(2L)
                 .currency(currency)
@@ -72,6 +78,8 @@ class TransactionServiceTest {
                 .thenReturn(java.util.Optional.of(category));
         when(subCategoryRepository.findById(4L))
                 .thenReturn(java.util.Optional.of(subCategory));
+        when(currencyRepository.findById(1L))
+                .thenReturn(java.util.Optional.of(currency));
         when(transactionRepository.save(any(Transaction.class)))
                 .thenAnswer(invocation -> {
                     Transaction transaction = invocation.getArgument(0);
@@ -84,6 +92,7 @@ class TransactionServiceTest {
                 LocalDate.of(2026, 12, 14),
                 new BigDecimal("42.50"),
                 2L,
+                1L,
                 3L,
                 4L);
 
@@ -92,6 +101,7 @@ class TransactionServiceTest {
         assertEquals(5L, response.transactionId());
         assertEquals(TransactionType.EXPENSE, response.transactionType());
         assertEquals(new BigDecimal("42.50"), response.amount());
+        assertEquals(1L, response.currencyId());
         assertEquals("USD", response.currencyCode());
         assertEquals("Food", response.category());
         assertEquals("Restaurant", response.subCategory());
