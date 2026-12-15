@@ -1,6 +1,7 @@
 package com.spendwise.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -109,5 +110,35 @@ class TransactionServiceTest {
                 0,
                 new BigDecimal("57.50").compareTo(account.getCurrentBalance()));
         verify(accountRepository).save(account);
+    }
+
+    @Test
+    void getAll_shouldUseAccountCurrencyForLegacyTransactions() {
+        String email = "vedant@gmail.com";
+        User user = User.builder().userID(1L).email(email).build();
+        Currency currency = Currency.builder()
+                .currencyId(1L)
+                .currencyCode("USD")
+                .build();
+        Account account = Account.builder()
+                .accountId(2L)
+                .currency(currency)
+                .build();
+        Transaction transaction = Transaction.builder()
+                .transactionID(5L)
+                .account(account)
+                .currency(null)
+                .build();
+
+        when(userRepository.findByEmail(email))
+                .thenReturn(java.util.Optional.of(user));
+        when(transactionRepository.findByUser(user))
+                .thenReturn(java.util.List.of(transaction));
+
+        TransactionDetailsResponse response = transactionService.getAll(email).get(0);
+
+        assertEquals(1L, response.currencyId());
+        assertEquals("USD", response.currencyCode());
+        assertNull(transaction.getCurrency());
     }
 }

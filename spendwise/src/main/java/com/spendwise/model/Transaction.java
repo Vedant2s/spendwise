@@ -33,7 +33,7 @@ public class Transaction {
     @JoinColumn(name = "account_id",nullable = true)
     private Account account;
     @ManyToOne
-    @JoinColumn(name = "currency_id", nullable = false)
+    @JoinColumn(name = "currency_id", nullable = true)
     private Currency currency;
     @ManyToOne
     @JoinColumn(name = "category_id",nullable = true)
