@@ -16,6 +16,8 @@ import com.spendwise.model.User;
 public interface TransactionRepository extends JpaRepository<Transaction, Long> {
     List<Transaction> findByUser(User user);
 
+    List<Transaction> findByAccount(Account account);
+
     Optional<Transaction> findByTransactionIDAndUser(Long transactionId, User user);
 
     // List<Transaction> findAllByAccounts(List<Account> acc);

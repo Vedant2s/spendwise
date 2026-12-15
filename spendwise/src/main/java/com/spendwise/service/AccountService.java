@@ -8,6 +8,7 @@ import java.util.List;
 
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.spendwise.dto.AccountDetailsResponse;
 import com.spendwise.dto.CreateAccountRequest;
@@ -129,11 +130,16 @@ public class AccountService {
                 return toDetailsResponse(accountRepo.save(account));
         }
 
+        @Transactional
         public void delete(String email, Long accountId) {
                 var user = userRepository.findByEmail(email)
                                 .orElseThrow(() -> new UsernameNotFoundException("User not found"));
                 Account account = accountRepo.findByAccountIdAndUser(accountId, user)
                                 .orElseThrow(() -> new IllegalArgumentException("Account not found"));
+
+                var transactions = transactionRepository.findByAccount(account);
+                transactions.forEach(transaction -> transaction.setAccount(null));
+                transactionRepository.saveAll(transactions);
                 accountRepo.delete(account);
         }
 

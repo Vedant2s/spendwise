@@ -1,6 +1,7 @@
 package com.spendwise.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
@@ -28,6 +29,7 @@ import com.spendwise.dto.CreateAccountResponse;
 import com.spendwise.dto.Type;
 import com.spendwise.model.Account;
 import com.spendwise.model.Currency;
+import com.spendwise.model.Transaction;
 import com.spendwise.model.User;
 import com.spendwise.repository.AccountRepository;
 import com.spendwise.repository.CurrencyRepository;
@@ -202,5 +204,32 @@ public class AccountServiceTest {
                 () -> accountService.getAll(email));
 
         verify(accountRepo, never()).findByUser(any(User.class));
+    }
+
+    @Test
+    void delete_shouldDetachTransactionsBeforeDeletingAccount() {
+        String email = "vedant@gmail.com";
+        Account account = Account.builder()
+                .accountId(1L)
+                .user(user)
+                .currency(currency)
+                .build();
+        Transaction transaction = Transaction.builder()
+                .transactionID(2L)
+                .account(account)
+                .build();
+
+        when(userRepository.findByEmail(email))
+                .thenReturn(Optional.of(user));
+        when(accountRepo.findByAccountIdAndUser(1L, user))
+                .thenReturn(Optional.of(account));
+        when(transactionRepository.findByAccount(account))
+                .thenReturn(List.of(transaction));
+
+        accountService.delete(email, 1L);
+
+        assertNull(transaction.getAccount());
+        verify(transactionRepository).saveAll(List.of(transaction));
+        verify(accountRepo).delete(account);
     }
 }
