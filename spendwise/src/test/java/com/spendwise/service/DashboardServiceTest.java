@@ -742,6 +742,43 @@ class DashboardServiceTest {
     }
 
     @Test
+    void getActualTotalBalance_shouldConvertMixedCurrencyAccounts() {
+        Account usdAccount = Account.builder()
+                .accountId(3L)
+                .name("USD Account")
+                .currentBalance(new BigDecimal("200"))
+                .currency(usd)
+                .user(user)
+                .build();
+
+        Account inrAccount = Account.builder()
+                .accountId(4L)
+                .name("INR Account")
+                .currentBalance(new BigDecimal("200"))
+                .currency(inr)
+                .user(user)
+                .build();
+
+        when(userRepository.findByEmail("test@gmail.com"))
+                .thenReturn(Optional.of(user));
+        when(accountRepository.findByUser(user))
+                .thenReturn(List.of(inrAccount, usdAccount));
+        when(exchangeRateService.getRate("USD", "INR"))
+                .thenReturn(new BigDecimal("91.97"));
+
+        BalanceOfUserResponse response =
+                dashboardService.getActualTotalBalance(
+                        "test@gmail.com",
+                        "30D");
+
+        assertEquals(
+                0,
+                new BigDecimal("18594")
+                        .compareTo(response.currentBalance()));
+        verify(exchangeRateService).getRate("USD", "INR");
+    }
+
+    @Test
     void getActualTotalBalance_shouldThrowException_whenPeriodIsInvalid() {
 
         assertThrows(
