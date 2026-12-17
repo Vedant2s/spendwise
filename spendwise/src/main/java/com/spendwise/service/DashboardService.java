@@ -23,6 +23,7 @@ import com.spendwise.model.Account;
 import com.spendwise.model.Currency;
 import com.spendwise.model.Transaction;
 import com.spendwise.model.TransactionType;
+import com.spendwise.model.User;
 import com.spendwise.repository.AccountRepository;
 // import com.spendwise.repository.CurrencyRepository;
 import com.spendwise.repository.TransactionRepository;
@@ -37,11 +38,16 @@ public class DashboardService {
     private final AccountRepository accountRepository;
     private final TransactionRepository transactionRepository;
     private final UserRepository userRepository;
+    private final ExchangeRateService exchangeRateService;
 
     private List<Account> getAccountsOfUser(String email) {
-        var user = userRepository.findByEmail(email)
-                .orElseThrow(UserNotFoundException::new);
+        var user = getUserOfEmail(email);
         return accountRepository.findByUser(user);
+    }
+
+    private User getUserOfEmail(String email) {
+        return userRepository.findByEmail(email)
+                .orElseThrow(UserNotFoundException::new);
     }
 
     public List<BalanceInCurrencyResponse> getBalanceInCurrencies(String email) {
@@ -86,13 +92,15 @@ public class DashboardService {
     public CashFlowResponse getCashFlow(String email, int days) {
         LocalDate endDate = LocalDate.now();
         LocalDate startDate = endDate.minusDays(days);
-        List<Account> accounts = getAccountsOfUser(email);
+        User user = getUserOfEmail(email);
+        List<Account> accounts = accountRepository.findByUser(user);
+        Currency preferredCurrency = user.getCurrency();
         List<Transaction> transactions = transactionRepository
                 .findAllByAccountInAndTimeStampBetween(accounts, startDate, endDate);
         BigDecimal income = BigDecimal.ZERO;
         BigDecimal expense = BigDecimal.ZERO;
         for (Transaction transac : transactions) {
-            BigDecimal signedAmount = getSignedAmount(transac);
+            BigDecimal signedAmount = getSignedAmount(transac, preferredCurrency);
             if (signedAmount == null) {
                 continue;
             }
@@ -108,7 +116,7 @@ public class DashboardService {
         transactions = transactionRepository
                 .findAllByAccountInAndTimeStampBetween(accounts, startDate.minusDays(days), startDate);
         for (Transaction transac : transactions) {
-            BigDecimal signedAmount = getSignedAmount(transac);
+            BigDecimal signedAmount = getSignedAmount(transac, preferredCurrency);
             if (signedAmount == null) {
                 continue;
             }
@@ -151,7 +159,9 @@ public class DashboardService {
     public SpendingStructureResponse getSpendingStructure(String email, int days) {
         LocalDate endDate = LocalDate.now();
         LocalDate startDate = endDate.minusDays(days);
-        List<Account> accounts = getAccountsOfUser(email);
+        User user = getUserOfEmail(email);
+        List<Account> accounts = accountRepository.findByUser(user);
+        Currency preferredCurrency = user.getCurrency();
         List<Transaction> transactions = transactionRepository.findAllByAccountInAndTimeStampBetween(
                 accounts,
                 startDate,
@@ -160,7 +170,10 @@ public class DashboardService {
         Map<String, BigDecimal> categoryTotals = new HashMap<>();
         for (Transaction transaction : transactions) {
             if (transaction.getTransactionType() == TransactionType.EXPENSE) {
-                BigDecimal amount = transaction.getAmount();
+                BigDecimal amount = convertToPreferredCurrency(
+                        transaction.getAmount(),
+                        getTransactionCurrency(transaction),
+                        preferredCurrency);
                 String categoryName = transaction.getCategory().getCategoryName();
                 totalExpense = totalExpense.add(amount);
                 categoryTotals.put(
@@ -195,7 +208,11 @@ public class DashboardService {
         BigDecimal pastExpense = BigDecimal.ZERO;
         for (Transaction transaction : previousTransactions) {
             if (transaction.getTransactionType() == TransactionType.EXPENSE) {
-                pastExpense = pastExpense.add(transaction.getAmount());
+                pastExpense = pastExpense.add(
+                        convertToPreferredCurrency(
+                                transaction.getAmount(),
+                                getTransactionCurrency(transaction),
+                                preferredCurrency));
             }
         }
         Double expenseChangePercentage = null;
@@ -234,7 +251,9 @@ public class DashboardService {
         /*
          * Step 2: Get all accounts belonging to the user.
          */
-        List<Account> accounts = getAccountsOfUser(email);
+        User user = getUserOfEmail(email);
+        List<Account> accounts = accountRepository.findByUser(user);
+        Currency preferredCurrency = user.getCurrency();
         /*
          * Step 3: Calculate the current total balance.
          */
@@ -242,7 +261,10 @@ public class DashboardService {
         for (Account account : accounts) {
             if (account.getCurrentBalance() != null) {
                 actualBalance = actualBalance.add(
-                        account.getCurrentBalance());
+                        convertToPreferredCurrency(
+                                account.getCurrentBalance(),
+                                account.getCurrency(),
+                                preferredCurrency));
             }
         }
         /*
@@ -275,7 +297,7 @@ public class DashboardService {
 
             BigDecimal signedAmount;
 
-            signedAmount = getSignedAmount(transaction);
+            signedAmount = getSignedAmount(transaction, preferredCurrency);
             if (signedAmount == null) {
                 continue;
             }
@@ -389,12 +411,17 @@ public class DashboardService {
                     "Invalid period. Allowed values: 7D, 30D, 12W");
         };
         CashFlowResponse cashFlowResponse = getCashFlow(email, days);
-        List<Account> accounts = getAccountsOfUser(email);
+        User user = getUserOfEmail(email);
+        List<Account> accounts = accountRepository.findByUser(user);
+        Currency preferredCurrency = user.getCurrency();
         BigDecimal actualBalance = BigDecimal.ZERO;
         for (Account account : accounts) {
             if (account.getCurrentBalance() != null) {
                 actualBalance = actualBalance.add(
-                        account.getCurrentBalance());
+                        convertToPreferredCurrency(
+                                account.getCurrentBalance(),
+                                account.getCurrency(),
+                                preferredCurrency));
             }
         }
         BigDecimal pastBalance = actualBalance.subtract(cashFlowResponse.cashFlow());
@@ -418,15 +445,57 @@ public class DashboardService {
 
     }
 
-    private BigDecimal getSignedAmount(Transaction transaction) {
+    private BigDecimal getSignedAmount(
+            Transaction transaction,
+            Currency preferredCurrency) {
         if (transaction.getAmount() == null ||
                 transaction.getTransactionType() == null) {
             return null;
         }
 
+        BigDecimal amount = convertToPreferredCurrency(
+                transaction.getAmount(),
+                getTransactionCurrency(transaction),
+                preferredCurrency);
+
         return switch (transaction.getTransactionType()) {
-            case INCOME, CREDIT -> transaction.getAmount();
-            case EXPENSE, DEBIT -> transaction.getAmount().negate();
+            case INCOME, CREDIT -> amount;
+            case EXPENSE, DEBIT -> amount.negate();
         };
+    }
+
+    private Currency getTransactionCurrency(Transaction transaction) {
+        if (transaction.getCurrency() != null) {
+            return transaction.getCurrency();
+        }
+        if (transaction.getAccount() != null) {
+            return transaction.getAccount().getCurrency();
+        }
+        return null;
+    }
+
+    private BigDecimal convertToPreferredCurrency(
+            BigDecimal amount,
+            Currency sourceCurrency,
+            Currency preferredCurrency) {
+        if (amount == null) {
+            return null;
+        }
+        if (sourceCurrency == null) {
+            return amount;
+        }
+        if (preferredCurrency == null) {
+            throw new IllegalStateException(
+                    "User preferred currency is not configured");
+        }
+        if (sourceCurrency.getCurrencyCode()
+                .equalsIgnoreCase(preferredCurrency.getCurrencyCode())) {
+            return amount;
+        }
+
+        BigDecimal rate = exchangeRateService.getRate(
+                sourceCurrency.getCurrencyCode(),
+                preferredCurrency.getCurrencyCode());
+        return amount.multiply(rate);
     }
 }

@@ -46,6 +46,9 @@ class DashboardServiceTest {
     @Mock
     private UserRepository userRepository;
 
+    @Mock
+    private ExchangeRateService exchangeRateService;
+
     @InjectMocks
     private DashboardService dashboardService;
 
@@ -74,6 +77,8 @@ class DashboardServiceTest {
                 .currencyCode("USD")
                 .symbol('$')
                 .build();
+
+        user.setCurrency(inr);
 
         savings = Account.builder()
                 .accountId(1L)
@@ -705,6 +710,35 @@ class DashboardServiceTest {
                 9.09,
                 response.percentChangeInBalance()
         );
+    }
+
+    @Test
+    void getActualTotalBalance_shouldConvertAccountBalanceToPreferredCurrency() {
+        Account usdAccount = Account.builder()
+                .accountId(3L)
+                .name("USD Account")
+                .currentBalance(new BigDecimal("100"))
+                .currency(usd)
+                .user(user)
+                .build();
+
+        when(userRepository.findByEmail("test@gmail.com"))
+                .thenReturn(Optional.of(user));
+        when(accountRepository.findByUser(user))
+                .thenReturn(List.of(usdAccount));
+        when(exchangeRateService.getRate("USD", "INR"))
+                .thenReturn(new BigDecimal("83"));
+
+        BalanceOfUserResponse response =
+                dashboardService.getActualTotalBalance(
+                        "test@gmail.com",
+                        "30D");
+
+        assertEquals(
+                0,
+                new BigDecimal("8300")
+                        .compareTo(response.currentBalance()));
+        verify(exchangeRateService).getRate("USD", "INR");
     }
 
     @Test
