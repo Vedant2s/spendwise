@@ -80,12 +80,22 @@ jobs:
           IMAGE_TO_DEPLOY: ghcr.io/vedant2s/spendwise:${{ github.sha }}
           REVISION_SUFFIX: ${{ github.sha }}
         run: |
+          az containerapp revision set-mode \
+            --name "$CONTAINER_APP_NAME" \
+            --resource-group "$AZURE_RESOURCE_GROUP" \
+            --mode multiple
+
           az containerapp update \
             --name "$CONTAINER_APP_NAME" \
             --resource-group "$AZURE_RESOURCE_GROUP" \
             --image "$IMAGE_TO_DEPLOY" \
             --revision-suffix "${REVISION_SUFFIX:0:7}" \
             --output none
+
+          az containerapp ingress traffic set \
+            --name "$CONTAINER_APP_NAME" \
+            --resource-group "$AZURE_RESOURCE_GROUP" \
+            --revision-weight latest=100
   # deploy:
   #   name: Build and Deploy
   #   runs-on: ubuntu-latest
