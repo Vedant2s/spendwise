@@ -73,15 +73,19 @@ jobs:
           resourceGroup: ${{ vars.AZURE_RESOURCE_GROUP }}
           imageToDeploy: ghcr.io/vedant2s/spendwise:${{ github.sha }}
 
-      - name: Route traffic to the latest revision
+      - name: Force a new container revision
         env:
           CONTAINER_APP_NAME: ${{ vars.CONTAINER_APP_NAME }}
           AZURE_RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
+          IMAGE_TO_DEPLOY: ghcr.io/vedant2s/spendwise:${{ github.sha }}
+          REVISION_SUFFIX: ${{ github.sha }}
         run: |
-          az containerapp ingress traffic set \
+          az containerapp update \
             --name "$CONTAINER_APP_NAME" \
             --resource-group "$AZURE_RESOURCE_GROUP" \
-            --revision-weight latest=100
+            --image "$IMAGE_TO_DEPLOY" \
+            --revision-suffix "${REVISION_SUFFIX:0:7}" \
+            --output none
   # deploy:
   #   name: Build and Deploy
   #   runs-on: ubuntu-latest
