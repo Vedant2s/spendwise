@@ -120,8 +120,9 @@ jobs:
             --query "[?properties.template.containers[0].image=='$IMAGE_TO_DEPLOY'].name | [0]" \
             --output tsv)
           revision_fqdn=$(az containerapp revision show \
-            --name "$revision_name" \
+            --name "$CONTAINER_APP_NAME" \
             --resource-group "$AZURE_RESOURCE_GROUP" \
+            --revision "$revision_name" \
             --query properties.fqdn \
             --output tsv)
 
