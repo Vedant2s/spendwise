@@ -27,7 +27,6 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import com.spendwise.model.Account;
-import com.spendwise.model.Category;
 import com.spendwise.model.Currency;
 import com.spendwise.model.Transaction;
 import com.spendwise.model.User;
@@ -73,7 +72,6 @@ class DashboardMixedCurrencyControllerTest {
     private Currency usd;
     private Account inrAccount;
     private Account usdAccount;
-    private Category food;
     private final List<Transaction> recordedTransactions = new ArrayList<>();
 
     @BeforeEach
@@ -109,11 +107,6 @@ class DashboardMixedCurrencyControllerTest {
                 .currency(usd)
                 .user(user)
                 .build();
-        food = Category.builder()
-                .categoryId(10L)
-                .categoryName("Food")
-                .build();
-
         TransactionService transactionService = new TransactionService(
                 transactionRepository,
                 userRepository,
@@ -142,7 +135,6 @@ class DashboardMixedCurrencyControllerTest {
                 .thenReturn(List.of(inrAccount, usdAccount));
         when(currencyRepository.findById(1L)).thenReturn(Optional.of(inr));
         when(currencyRepository.findById(2L)).thenReturn(Optional.of(usd));
-        when(categoryRepository.findById(10L)).thenReturn(Optional.of(food));
         when(transactionRepository.save(any(Transaction.class))).thenAnswer(invocation -> {
             Transaction transaction = invocation.getArgument(0);
             transaction.setTransactionID((long) recordedTransactions.size() + 1);
@@ -172,8 +164,7 @@ class DashboardMixedCurrencyControllerTest {
                                     "timestamp": "%s",
                                     "amount": 20,
                                     "accountId": 1,
-                                    "currencyId": 1,
-                                    "categoryId": 10
+                                    "currencyId": 1
                                 }
                                 """.formatted(LocalDate.now())))
                 .andExpect(status().isCreated());
@@ -187,8 +178,7 @@ class DashboardMixedCurrencyControllerTest {
                                     "timestamp": "%s",
                                     "amount": 20,
                                     "accountId": 2,
-                                    "currencyId": 2,
-                                    "categoryId": 10
+                                    "currencyId": 2
                                 }
                                 """.formatted(LocalDate.now())))
                 .andExpect(status().isCreated());
@@ -201,7 +191,7 @@ class DashboardMixedCurrencyControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalSpending").value(1863.0))
                 .andExpect(jsonPath("$.categories.length()").value(1))
-                .andExpect(jsonPath("$.categories[0].categoryName").value("Food"))
+                .andExpect(jsonPath("$.categories[0].categoryName").value("Uncategorized"))
                 .andExpect(jsonPath("$.categories[0].amount").value(1863.0))
                 .andExpect(jsonPath("$.categories[0].percentage").value(100.0));
     }

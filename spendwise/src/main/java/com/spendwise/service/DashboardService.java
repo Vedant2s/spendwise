@@ -175,7 +175,9 @@ public class DashboardService {
                         transaction.getAmount(),
                         getTransactionCurrency(transaction),
                         preferredCurrency);
-                String categoryName = transaction.getCategory().getCategoryName();
+                String categoryName = transaction.getCategory() == null
+                        ? "Uncategorized"
+                        : transaction.getCategory().getCategoryName();
                 totalExpense = totalExpense.add(amount);
                 categoryTotals.put(
                         categoryName,
