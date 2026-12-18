@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -20,6 +21,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import org.springframework.http.MediaType;
+import org.springframework.security.core.Authentication;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
@@ -48,6 +50,29 @@ class UserControllerTest {
         mockMvc = MockMvcBuilders
                 .standaloneSetup(userController)
                 .build();
+    }
+
+    @Test
+    void getCurrencyPreference_shouldReturnOkAndCurrencyPreference() throws Exception {
+        UserCurPreferenceResponse serviceResponse =
+                UserCurPreferenceResponse.builder()
+                        .currencyId(1L)
+                        .currencyCode("INR")
+                        .symbol('₹')
+                        .build();
+        Authentication authentication = org.mockito.Mockito.mock(Authentication.class);
+        when(authentication.getName()).thenReturn("user@example.com");
+        when(userService.getCurrForUser("user@example.com")).thenReturn(serviceResponse);
+
+        mockMvc.perform(
+                        get("/users/me/preferences")
+                                .principal(authentication))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.currencyId").value(1))
+                .andExpect(jsonPath("$.currencyCode").value("INR"))
+                .andExpect(jsonPath("$.symbol").value("₹"));
+
+        verify(userService).getCurrForUser("user@example.com");
     }
 
     @Test

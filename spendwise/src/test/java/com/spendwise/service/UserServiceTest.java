@@ -17,8 +17,11 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import com.spendwise.dto.UpdateCurPreferenceRequest;
 import com.spendwise.dto.UserCurPreferenceResponse;
 import com.spendwise.exception.customException.CurrencyNotAvailable;
+import com.spendwise.exception.customException.UserNotFoundException;
 import com.spendwise.model.Currency;
+import com.spendwise.model.User;
 import com.spendwise.repository.CurrencyRepository;
+import com.spendwise.repository.UserRepository;
 
 @ExtendWith(MockitoExtension.class)
 class UserServiceTest {
@@ -26,8 +29,46 @@ class UserServiceTest {
     @Mock
     private CurrencyRepository currencyRepos;
 
+    @Mock
+    private UserRepository userRepository;
+
     @InjectMocks
     private UserService userService;
+
+    @Test
+    void getCurrForUser_shouldReturnCurrencyPreference_whenUserExists() {
+        String email = "user@example.com";
+        Currency currency = Currency.builder()
+                .currencyId(1L)
+                .currencyCode("INR")
+                .symbol('₹')
+                .build();
+        User user = User.builder()
+                .email(email)
+                .currency(currency)
+                .build();
+
+        when(userRepository.findByEmail(email)).thenReturn(Optional.of(user));
+
+        UserCurPreferenceResponse response = userService.getCurrForUser(email);
+
+        assertEquals(1L, response.currencyId());
+        assertEquals("INR", response.currencyCode());
+        assertEquals('₹', response.symbol());
+        verify(userRepository).findByEmail(email);
+    }
+
+    @Test
+    void getCurrForUser_shouldThrowUserNotFound_whenUserDoesNotExist() {
+        String email = "missing@example.com";
+        when(userRepository.findByEmail(email)).thenReturn(Optional.empty());
+
+        assertThrows(
+                UserNotFoundException.class,
+                () -> userService.getCurrForUser(email));
+
+        verify(userRepository).findByEmail(email);
+    }
 
 
     @Test
