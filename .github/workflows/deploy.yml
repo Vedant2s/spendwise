@@ -122,6 +122,13 @@ jobs:
             --revision "$revision_name" \
             --type console \
             --tail 150
+
+          az containerapp logs show \
+            --name "$CONTAINER_APP_NAME" \
+            --resource-group "$AZURE_RESOURCE_GROUP" \
+            --revision "spendwise-api--0fce40d" \
+            --type console \
+            --tail 150
   # deploy:
   #   name: Build and Deploy
   #   runs-on: ubuntu-latest
