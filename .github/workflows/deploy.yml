@@ -72,6 +72,16 @@ jobs:
           containerAppName: ${{ vars.CONTAINER_APP_NAME }}
           resourceGroup: ${{ vars.AZURE_RESOURCE_GROUP }}
           imageToDeploy: ghcr.io/vedant2s/spendwise:${{ github.sha }}
+
+      - name: Route traffic to the latest revision
+        env:
+          CONTAINER_APP_NAME: ${{ vars.CONTAINER_APP_NAME }}
+          AZURE_RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
+        run: |
+          az containerapp ingress traffic set \
+            --name "$CONTAINER_APP_NAME" \
+            --resource-group "$AZURE_RESOURCE_GROUP" \
+            --revision-weight latest=100
   # deploy:
   #   name: Build and Deploy
   #   runs-on: ubuntu-latest
