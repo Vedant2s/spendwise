@@ -2,6 +2,8 @@ package com.spendwise.security.jwt;
 
 import java.io.IOException;
 
+import io.jsonwebtoken.JwtException;
+
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -32,7 +34,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     return;
                 }
                 jwt=authHeader.substring(7);
-                userEmail=jwtService.extractUsername(jwt);
+                try {
+                    userEmail=jwtService.extractUsername(jwt);
+                } catch (JwtException | IllegalArgumentException exception) {
+                    response.sendError(
+                            HttpServletResponse.SC_UNAUTHORIZED,
+                            "Invalid or expired token");
+                    return;
+                }
                 if(userEmail!=null&& SecurityContextHolder.getContext().getAuthentication()==null){
                     UserDetails userDetails =this.userDetailsService.loadUserByUsername(userEmail);
                     if(jwtService.isTokenValid(jwt, userDetails)){
