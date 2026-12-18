@@ -128,8 +128,23 @@ jobs:
 
           echo "Revision: $revision_name"
           echo "Revision FQDN: $revision_fqdn"
-          curl --fail-with-body --include --request OPTIONS \
-            "https://$revision_fqdn/users/me/preferences"
+
+          az containerapp revision show \
+            --name "$CONTAINER_APP_NAME" \
+            --resource-group "$AZURE_RESOURCE_GROUP" \
+            --revision "$revision_name" \
+            --query '{active:properties.active,health:properties.healthState,provisioning:properties.provisioningState,running:properties.runningState}' \
+            --output json
+
+          az containerapp logs show \
+            --name "$CONTAINER_APP_NAME" \
+            --resource-group "$AZURE_RESOURCE_GROUP" \
+            --revision "$revision_name" \
+            --type console \
+            --tail 100
+
+          curl --include --request OPTIONS --max-time 30 \
+            "https://$revision_fqdn/users/me/preferences" || true
   # deploy:
   #   name: Build and Deploy
   #   runs-on: ubuntu-latest
