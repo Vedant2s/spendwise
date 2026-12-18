@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestClientException;
 
 import com.spendwise.dto.BalanceInAccountsResponse;
 import com.spendwise.dto.BalanceInCurrencyResponse;
@@ -493,9 +494,26 @@ public class DashboardService {
             return amount;
         }
 
-        BigDecimal rate = exchangeRateService.getRate(
-                sourceCurrency.getCurrencyCode(),
-                preferredCurrency.getCurrencyCode());
-        return amount.multiply(rate);
+        try {
+            BigDecimal rate = exchangeRateService.getRate(
+                    sourceCurrency.getCurrencyCode(),
+                    preferredCurrency.getCurrencyCode());
+            return amount.multiply(rate);
+        } catch (RestClientException | IllegalStateException exception) {
+            BigDecimal sourceRate = sourceCurrency.getExchangeRate();
+            BigDecimal preferredRate = preferredCurrency.getExchangeRate();
+            if (sourceRate == null || preferredRate == null) {
+                throw new IllegalStateException(
+                        "No exchange rate available for "
+                                + sourceCurrency.getCurrencyCode()
+                                + " to "
+                                + preferredCurrency.getCurrencyCode(),
+                        exception);
+            }
+            return amount.multiply(sourceRate).divide(
+                    preferredRate,
+                    6,
+                    RoundingMode.HALF_UP);
+        }
     }
 }

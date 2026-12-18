@@ -16,6 +16,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.web.client.RestClientException;
 
 import com.spendwise.dto.BalanceInAccountsResponse;
 import com.spendwise.dto.BalanceInCurrencyResponse;
@@ -70,12 +71,14 @@ class DashboardServiceTest {
                 .currencyId(1L)
                 .currencyCode("INR")
                 .symbol('₹')
+                .exchangeRate(BigDecimal.ONE)
                 .build();
 
         usd = Currency.builder()
                 .currencyId(2L)
                 .currencyCode("USD")
                 .symbol('$')
+                .exchangeRate(new BigDecimal("83"))
                 .build();
 
         user.setCurrency(inr);
@@ -445,6 +448,80 @@ class DashboardServiceTest {
                 25.0,
                 response.changeFromPreviousPeriodPercentage()
         );
+    }
+
+    @Test
+    void getSpendingStructure_shouldUseStoredRate_whenLiveRateFails() {
+        when(userRepository.findByEmail("test@gmail.com"))
+                .thenReturn(Optional.of(user));
+        when(accountRepository.findByUser(user))
+                .thenReturn(List.of(savings));
+
+        Category food = Category.builder()
+                .categoryName("Food")
+                .build();
+        Transaction usdExpense = Transaction.builder()
+                .amount(new BigDecimal("100"))
+                .transactionType(TransactionType.EXPENSE)
+                .category(food)
+                .currency(usd)
+                .build();
+
+        when(transactionRepository.findAllByAccountInAndTimeStampBetween(
+                anyList(),
+                any(LocalDate.class),
+                any(LocalDate.class)))
+                .thenReturn(List.of(usdExpense), List.of());
+        when(exchangeRateService.getRate("USD", "INR"))
+                .thenThrow(new RestClientException("Live rate unavailable"));
+
+        SpendingStructureResponse response =
+                dashboardService.getSpendingStructure("test@gmail.com", 30);
+
+        assertEquals(
+                0,
+                new BigDecimal("8300").compareTo(response.totalSpending()));
+        assertEquals(
+                0,
+                new BigDecimal("8300").compareTo(response.categories().get(0).amount()));
+        verify(exchangeRateService).getRate("USD", "INR");
+    }
+
+    @Test
+    void getSpendingStructure_shouldConvertUsdExpenseToPreferredInr() {
+        when(userRepository.findByEmail("test@gmail.com"))
+                .thenReturn(Optional.of(user));
+        when(accountRepository.findByUser(user))
+                .thenReturn(List.of(savings));
+
+        Category food = Category.builder()
+                .categoryName("Food")
+                .build();
+        Transaction usdExpense = Transaction.builder()
+                .amount(new BigDecimal("100"))
+                .transactionType(TransactionType.EXPENSE)
+                .category(food)
+                .currency(usd)
+                .build();
+
+        when(transactionRepository.findAllByAccountInAndTimeStampBetween(
+                anyList(),
+                any(LocalDate.class),
+                any(LocalDate.class)))
+                .thenReturn(List.of(usdExpense), List.of());
+        when(exchangeRateService.getRate("USD", "INR"))
+                .thenReturn(new BigDecimal("92.15"));
+
+        SpendingStructureResponse response =
+                dashboardService.getSpendingStructure("test@gmail.com", 30);
+
+        assertEquals(
+                0,
+                new BigDecimal("9215").compareTo(response.totalSpending()));
+        assertEquals(
+                0,
+                new BigDecimal("9215").compareTo(response.categories().get(0).amount()));
+        verify(exchangeRateService).getRate("USD", "INR");
     }
 
     @Test
