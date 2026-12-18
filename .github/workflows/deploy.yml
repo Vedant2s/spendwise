@@ -101,10 +101,18 @@ jobs:
         env:
           CONTAINER_APP_NAME: ${{ vars.CONTAINER_APP_NAME }}
           AZURE_RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
+          IMAGE_TO_DEPLOY: ghcr.io/vedant2s/spendwise:${{ github.sha }}
         run: |
+          revision_name=$(az containerapp revision list \
+            --name "$CONTAINER_APP_NAME" \
+            --resource-group "$AZURE_RESOURCE_GROUP" \
+            --query "[?properties.template.containers[0].image=='$IMAGE_TO_DEPLOY'].name | [0]" \
+            --output tsv)
+
           az containerapp logs show \
             --name "$CONTAINER_APP_NAME" \
             --resource-group "$AZURE_RESOURCE_GROUP" \
+            --revision "$revision_name" \
             --type console \
             --tail 150
   # deploy:
