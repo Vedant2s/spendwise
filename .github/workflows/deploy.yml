@@ -101,6 +101,7 @@ jobs:
         env:
           CONTAINER_APP_NAME: ${{ vars.CONTAINER_APP_NAME }}
           AZURE_RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
+          IMAGE_TO_DEPLOY: ghcr.io/vedant2s/spendwise:${{ github.sha }}
         run: |
           az containerapp revision list \
             --name "$CONTAINER_APP_NAME" \
@@ -112,6 +113,22 @@ jobs:
             --name "$CONTAINER_APP_NAME" \
             --resource-group "$AZURE_RESOURCE_GROUP" \
             --output json
+
+          revision_name=$(az containerapp revision list \
+            --name "$CONTAINER_APP_NAME" \
+            --resource-group "$AZURE_RESOURCE_GROUP" \
+            --query "[?properties.template.containers[0].image=='$IMAGE_TO_DEPLOY'].name | [0]" \
+            --output tsv)
+          revision_fqdn=$(az containerapp revision show \
+            --name "$revision_name" \
+            --resource-group "$AZURE_RESOURCE_GROUP" \
+            --query properties.fqdn \
+            --output tsv)
+
+          echo "Revision: $revision_name"
+          echo "Revision FQDN: $revision_fqdn"
+          curl --fail-with-body --include --request OPTIONS \
+            "https://$revision_fqdn/users/me/preferences"
   # deploy:
   #   name: Build and Deploy
   #   runs-on: ubuntu-latest
