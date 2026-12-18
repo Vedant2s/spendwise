@@ -97,6 +97,16 @@ jobs:
             --resource-group "$AZURE_RESOURCE_GROUP" \
             --revision-weight latest=100
 
+      - name: Capture latest revision logs
+        env:
+          CONTAINER_APP_NAME: ${{ vars.CONTAINER_APP_NAME }}
+          AZURE_RESOURCE_GROUP: ${{ vars.AZURE_RESOURCE_GROUP }}
+        run: |
+          az containerapp logs show \
+            --name "$CONTAINER_APP_NAME" \
+            --resource-group "$AZURE_RESOURCE_GROUP" \
+            --type console \
+            --tail 150
   # deploy:
   #   name: Build and Deploy
   #   runs-on: ubuntu-latest
