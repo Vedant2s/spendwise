@@ -115,6 +115,19 @@ jobs:
             --revision "$revision_name" \
             --type console \
             --tail 150
+
+          old_revision_name=$(az containerapp revision list \
+            --name "$CONTAINER_APP_NAME" \
+            --resource-group "$AZURE_RESOURCE_GROUP" \
+            --query "[?properties.template.containers[0].image=='ghcr.io/vedant2s/spendwise:963a0cda72cb16b9b07388ee343135c59e8d2e6c'].name | [0]" \
+            --output tsv)
+
+          az containerapp logs show \
+            --name "$CONTAINER_APP_NAME" \
+            --resource-group "$AZURE_RESOURCE_GROUP" \
+            --revision "$old_revision_name" \
+            --type console \
+            --tail 150
   # deploy:
   #   name: Build and Deploy
   #   runs-on: ubuntu-latest
